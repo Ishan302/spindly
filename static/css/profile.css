@@ -340,3 +340,8 @@
     .profile-filter-input { flex: 1; min-width: 8rem; }
     .profile-user { flex-direction: column; align-items: flex-start; }
 }
+
+.profile-add {
+    display: inline-block;
+    margin-top: 1rem;
+}

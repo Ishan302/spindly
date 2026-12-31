@@ -1,11 +1,14 @@
 import calendar
 import os
+import re
 import sqlite3
 from datetime import date, datetime
 
 from flask import Flask, redirect, render_template, request, session, url_for
 
 from database.db import (
+    CATEGORIES,
+    create_expense,
     create_user,
     get_category_breakdown,
     get_db,
@@ -21,6 +24,9 @@ from database.db import (
 app = Flask(__name__)
 # The fallback key is for local development only; production must set SECRET_KEY.
 app.secret_key = os.environ.get("SECRET_KEY", "dev-only-insecure-key-change-me")
+# Partial CSRF defence until forms carry tokens; also cap request bodies.
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
 
 with app.app_context():
     init_db()
@@ -46,6 +52,17 @@ def is_valid_email(email):
         and not domain.startswith(".")
         and not domain.endswith(".")
     )
+
+
+def current_user():
+    """Return the logged-in user's details, or None (clearing a stale session)."""
+    user_id = session.get("user_id")
+    if not user_id:
+        return None
+    user = get_user_by_id(user_id)
+    if user is None:
+        session.clear()
+    return user
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -269,14 +286,10 @@ def build_date_filter(args):
 
 @app.route("/profile")
 def profile():
-    user_id = session.get("user_id")
-    if not user_id:
-        return redirect(url_for("login"))
-
-    user_row = get_user_by_id(user_id)
+    user_row = current_user()
     if user_row is None:
-        session.clear()
         return redirect(url_for("login"))
+    user_id = session["user_id"]
 
     user = {
         "name": user_row["name"],
@@ -298,20 +311,73 @@ def profile():
 
 @app.route("/analytics")
 def analytics():
-    user_id = session.get("user_id")
-    if not user_id:
-        return redirect(url_for("login"))
-
-    if get_user_by_id(user_id) is None:
-        session.clear()
+    if current_user() is None:
         return redirect(url_for("login"))
 
     return render_template("analytics.html")
 
 
-@app.route("/expenses/add")
+# ==== Expense form ================================================== #
+
+MAX_AMOUNT = 10_000_000
+MAX_DESCRIPTION_LENGTH = 200
+
+
+def validate_expense(amount, category, expense_date, description):
+    """Return an error message for the submitted expense, or None if valid."""
+    if not re.fullmatch(r"[0-9]+(\.[0-9]{1,2})?|\.[0-9]{1,2}", amount):
+        return "Enter a positive amount with at most 2 decimal places."
+    if not 0 < float(amount) <= MAX_AMOUNT:
+        return f"Amount must be more than 0 and at most {format_inr(MAX_AMOUNT)}."
+    if category not in CATEGORIES:
+        return "Choose a category from the list."
+    # fromisoformat is strict YYYY-MM-DD on Python 3.9; the regex keeps it so later.
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", expense_date):
+        return "Enter a valid date."
+    try:
+        parsed = date.fromisoformat(expense_date)
+    except ValueError:
+        return "Enter a valid date."
+    if parsed > date.today():
+        return "Date cannot be in the future."
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+        return f"Description must be at most {MAX_DESCRIPTION_LENGTH} characters."
+    return None
+
+
+@app.route("/expenses/add", methods=["GET", "POST"])
 def add_expense():
-    return "Add expense — coming in Step 7"
+    if current_user() is None:
+        return redirect(url_for("login"))
+
+    today = date.today().isoformat()
+    form = {"amount": "", "category": "", "date": today, "description": ""}
+    error = None
+
+    if request.method == "POST":
+        form = {key: request.form.get(key, "").strip() for key in form}
+        error = validate_expense(
+            form["amount"], form["category"], form["date"], form["description"]
+        )
+        if error is None:
+            create_expense(
+                session["user_id"],
+                float(form["amount"]),
+                form["category"],
+                form["date"],
+                form["description"],
+            )
+            return redirect(url_for("profile"))
+
+    return render_template(
+        "add_expense.html",
+        form=form,
+        error=error,
+        categories=CATEGORIES,
+        today=today,
+        max_amount=MAX_AMOUNT,
+        max_description=MAX_DESCRIPTION_LENGTH,
+    )
 
 
 @app.route("/expenses/<int:id>/edit")

@@ -101,7 +101,7 @@ def test_integrity_error_race_handled(client, get_rows, monkeypatch):
 
 
 def test_other_stub_routes_unchanged(client):
-    assert b"Step 7" in client.get("/expenses/add").data
+    assert b"Step 8" in client.get("/expenses/1/edit").data
 
 
 def test_password_mismatch_rejected(client, get_rows):

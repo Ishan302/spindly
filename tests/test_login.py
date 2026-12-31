@@ -191,7 +191,6 @@ def test_logout_while_logged_out(client):
 @pytest.mark.parametrize(
     "path,text",
     [
-        ("/expenses/add", b"Step 7"),
         ("/expenses/1/edit", b"Step 8"),
         ("/expenses/1/delete", b"Step 9"),
     ],

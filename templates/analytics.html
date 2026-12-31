@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics — Spendly{% endblock %}
+
+{% block head %}
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/analytics.css') }}">
+{% endblock %}
+
+{# Artwork that has a separate mobile version in the design #}
+{% macro art(name) -%}
+<picture><source media="(max-width: 600px)" srcset="{{ url_for('static', filename='img/analytics/mobile-' ~ name ~ '.svg') }}"><img src="{{ url_for('static', filename='img/analytics/' ~ name ~ '.svg') }}" alt=""></picture>
+{%- endmacro %}
+
+{% macro asset(name) -%}
+<img src="{{ url_for('static', filename='img/analytics/' ~ name ~ '.svg') }}" alt="">
+{%- endmacro %}
+
+{% block content %}
+<div class="analytics">
+
+    <section class="analytics-hero">
+        <p class="analytics-badge"><span class="analytics-badge-dot"></span>Coming soon</p>
+        <h1 class="analytics-title">Advanced Analytics is on the way</h1>
+        <p class="analytics-subtitle">See where your money goes, how it changes over time, and where you could save.</p>
+    </section>
+
+    <section class="analytics-preview" aria-label="Preview of the analytics dashboard with sample data">
+        <div class="analytics-panel">
+            <div class="analytics-panel-header">
+                <h2 class="analytics-panel-title">Analytics dashboard</h2>
+                <p class="analytics-sample">{{ asset('sample-marker') }}Sample data</p>
+            </div>
+
+            <dl class="analytics-stats">
+                {% for label, value in [('Total spend', '₹24,600'), ('Monthly avg.', '₹8,200'), ('Transactions', '38')] %}
+                <div class="analytics-stat">
+                    <dt>{{ label }}</dt>
+                    <dd>{{ value }}</dd>
+                </div>
+                {% endfor %}
+            </dl>
+
+            <div class="analytics-charts">
+                <div class="analytics-chart analytics-chart--trend">
+                    <h3 class="analytics-chart-title"><span class="analytics-wide">Monthly spending trend</span><span class="analytics-narrow">Spending trend</span></h3>
+                    <div class="analytics-trend" aria-hidden="true">
+                        <span class="analytics-layer analytics-layer--area"><span>{{ art('trend-area') }}</span></span>
+                        {% for n in range(1, 5) %}
+                        <span class="analytics-layer analytics-layer--grid{{ n }}"><span>{{ art('trend-grid') }}</span></span>
+                        {% endfor %}
+                        <span class="analytics-layer analytics-layer--line"><span>{{ art('trend-line') }}</span></span>
+                        {% for n in range(1, 7) %}
+                        <span class="analytics-layer analytics-layer--p{{ n }}"><span>{{ art('trend-p' ~ n) }}</span></span>
+                        {% endfor %}
+                    </div>
+                    <div class="analytics-months">
+                        {% for month in ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] %}
+                        <span{% if month not in ['Jul', 'Sep', 'Dec'] %} class="analytics-wide"{% endif %}>{{ month }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="analytics-chart analytics-chart--category">
+                    <h3 class="analytics-chart-title"><span class="analytics-wide">Spending by category</span><span class="analytics-narrow">By category</span></h3>
+                    <div class="analytics-category">
+                        <div class="analytics-donut">{{ art('donut') }}</div>
+                        <ul class="analytics-legend">
+                            {% for name, share in [('Food', '43%'), ('Shopping', '29%'), ('Other', '28%')] %}
+                            <li>{{ asset('swatch-' ~ name|lower) }}<span>{{ name }}</span><span>{{ share }}</span></li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <p class="analytics-lock">
+                <span class="analytics-icon analytics-icon--lock"><span><span>{{ art('lock') }}</span></span></span>Preview
+            </p>
+        </div>
+    </section>
+
+    <section class="analytics-features">
+        {% for icon, heading, text in [
+            ('trend', 'Spending trends', 'Compare your spending month by month.'),
+            ('pie', 'Category insights', 'Find out which categories cost you the most.'),
+            ('summary', 'Smart summaries', 'Get a quick, plain-language view of your habits.')
+        ] %}
+        <article class="analytics-feature">
+            <div class="analytics-feature-tile">
+                <span class="analytics-icon analytics-icon--{{ icon }}"><span><span>{{ art('icon-' ~ icon) }}</span></span></span>
+            </div>
+            <div>
+                <h3>{{ heading }}</h3>
+                <p>{{ text }}</p>
+            </div>
+        </article>
+        {% endfor %}
+    </section>
+
+    <div class="analytics-action">
+        <a href="{{ url_for('profile') }}" class="analytics-back">
+            <span class="analytics-icon analytics-icon--back"><span><span>{{ asset('icon-back') }}</span></span></span>Back to my profile
+        </a>
+    </div>
+
+</div>
+{% endblock %}

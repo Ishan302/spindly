@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-Spendly is a lightweight personal expense tracker built with Flask and SQLite. It is a step-by-step teaching project: the landing, legal, auth and profile pages are real, and the expense CRUD routes are still stubbed.
+Spendly is a lightweight personal expense tracker built with Flask and SQLite. It is a step-by-step teaching project: the landing, legal, auth and profile pages are real, and expenses can be added, while editing and deleting are still stubbed.
 
 ---
 
@@ -50,7 +50,7 @@ spendly/
 ```
 
 - `app.py` — single Flask app with all routes.
-- `database/db.py` — all SQLite logic: `get_db()` (row_factory, foreign keys on), `init_db()`, `seed_db()`, user helpers (`get_user_by_email`, `create_user`, `verify_user`, `get_user_by_id`) and profile queries (`get_recent_transactions`, `get_summary_stats`, `get_category_breakdown`).
+- `database/db.py` — all SQLite logic: `get_db()` (row_factory, foreign keys on), `init_db()`, `seed_db()`, user helpers (`get_user_by_email`, `create_user`, `verify_user`, `get_user_by_id`), `create_expense` and profile queries (`get_recent_transactions`, `get_summary_stats`, `get_category_breakdown`).
 - `templates/base.html` provides the navbar, footer, fonts, `css/style.css` and `js/main.js`, with `title` and `head` blocks. Page templates extend it.
 - `landing.html` has its own inline `<script>` (e.g. the "See how it works" YouTube modal). This is existing code; don't add more inline scripts or styles elsewhere.
 
@@ -74,7 +74,7 @@ spendly/
 | `GET, POST /login` | Implemented |
 | `GET /logout` | Implemented |
 | `GET /profile` | Implemented — dynamic data from `db.py` |
-| `GET /expenses/add` | Stub — Step 7 |
+| `GET, POST /expenses/add` | Implemented |
 | `GET /expenses/<id>/edit` | Stub — Step 8 |
 | `GET /expenses/<id>/delete` | Stub — Step 9 |
 

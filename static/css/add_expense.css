@@ -1,0 +1,4 @@
+/* Match the select's height to the text inputs across browsers */
+.expense-select {
+    min-height: 2.75rem;
+}
